@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vehículos">
+<title>Control de Vehículos</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root {
+  --black: #1a1a1a;
+  --black-dark: #000;
+  --yellow: #F5C842;
+  --yellow-light: #fff3c4;
+  --yellow-mid: #ffeaa0;
+  --yellow-text: #7a4f00;
+  --orange: #E05A00;
+  --red-bg: #FCEBEB;
+  --red-text: #A32D2D;
+  --bg: #F5C842;
+  --surface: #fff;
+  --border: rgba(0,0,0,0.11);
+  --text: #1a1a1a;
+  --text2: #444;
+  --text3: #888;
+  --r: 12px;
+  --rs: 8px;
+}
+html, body { height: 100%; background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--text); }
+
+/* ── HEADER ── */
+.header { background: var(--black); color: white; position: sticky; top: 0; z-index: 50; }
+.header-inner { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; }
+.header h1 { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.header-right { text-align: right; font-size: 12px; opacity: 0.85; line-height: 1.5; }
+.live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--yellow); margin-right: 4px; vertical-align: middle; }
+.live-dot.on { background: #7CCA4A; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+/* ── TABS ── */
+.tabs { display: flex; background: var(--black-dark); }
+.tab { flex: 1; padding: 11px 6px; text-align: center; font-size: 13px; color: rgba(255,255,255,0.55); cursor: pointer; border-bottom: 2px solid transparent; transition: all .15s; }
+.tab.active { color: var(--yellow); border-bottom-color: var(--yellow); font-weight: 600; }
+
+/* ── CONTENT ── */
+.content { padding: 12px; }
+
+/* ── STATS ── */
+.stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 12px; }
+.stat { background: var(--surface); border-radius: var(--rs); padding: 12px 6px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.stat-n { font-size: 30px; font-weight: 700; }
+.stat-n.uso  { color: var(--orange); }
+.stat-n.disp { color: var(--black); }
+.stat-n.tot  { color: var(--text2); }
+.stat-l { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* ── CARDS ── */
+.card { background: var(--surface); border-radius: var(--r); border: 0.5px solid var(--border); margin-bottom: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+.card-head { padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 0.5px solid var(--border); background: #fafafa; }
+.card-head-title { font-size: 12px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .06em; }
+.badge-n { border-radius: 20px; padding: 2px 9px; font-size: 11px; font-weight: 700; }
+.badge-n.uso  { background: #FAEEDA; color: #7a4000; }
+.badge-n.disp { background: var(--yellow-mid); color: var(--yellow-text); }
+
+/* ── ROWS ── */
+.vrow { display: flex; align-items: center; gap: 8px; padding: 11px 14px; border-bottom: 0.5px solid var(--border); }
+.vrow:last-child { border-bottom: none; }
+.plate { font-size: 14px; font-weight: 800; min-width: 68px; letter-spacing: .02em; }
+.cond  { font-size: 12px; color: var(--text2); flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.timer { font-size: 12px; font-weight: 700; color: var(--orange); min-width: 42px; text-align: right; }
+.badge-uso  { background: #FAEEDA; color: #7a4000; border-radius: 20px; padding: 2px 8px; font-size: 11px; font-weight: 600; }
+.badge-disp { background: var(--yellow-mid); color: var(--yellow-text); border-radius: 20px; padding: 2px 8px; font-size: 11px; font-weight: 600; }
+
+/* ── BUTTONS ── */
+.btn { border: none; border-radius: var(--rs); padding: 7px 11px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: opacity .1s; }
+.btn:active { opacity: .7; }
+.btn-stop    { background: var(--red-bg); color: var(--red-text); }
+.btn-start   { background: var(--yellow-mid); color: var(--yellow-text); }
+.btn-icon    { background: #f0f0ea; color: var(--text2); padding: 7px; }
+.btn-primary { background: var(--black); color: white; }
+.btn-secondary { background: #ebebeb; color: var(--text2); }
+.btn-danger  { background: var(--red-bg); color: var(--red-text); }
+
+/* ── ADD ROW ── */
+.add-row { display: flex; gap: 8px; padding: 10px 14px; border-top: 0.5px solid var(--border); background: #fafafa; }
+.add-row input { flex:1; border: 0.5px solid var(--border); border-radius: var(--rs); padding: 9px 12px; font-size: 14px; background: white; color: var(--text); outline: none; }
+.add-row input:focus { border-color: var(--black); }
+
+/* ── EMPTY ── */
+.empty { padding: 22px; text-align: center; color: var(--text3); font-size: 13px; }
+
+/* ── LOADER ── */
+.loader { display: flex; align-items: center; justify-content: center; padding: 30px; }
+.spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--black); border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── MODAL (bottom sheet) ── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: flex-end; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal-sheet { background: var(--surface); border-radius: 20px 20px 0 0; width: 100%; max-width: 500px; padding-bottom: env(safe-area-inset-bottom,12px); animation: slideUp .2s ease; }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-handle { width: 36px; height: 4px; background: #ddd; border-radius: 2px; margin: 12px auto 14px; }
+.modal-title { font-size: 16px; font-weight: 700; padding: 0 16px 12px; border-bottom: 0.5px solid var(--border); }
+.modal-body { padding: 16px; }
+.modal-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; font-weight: 600; }
+.modal-select { width: 100%; border: 0.5px solid var(--border); border-radius: 10px; padding: 12px; font-size: 15px; background: #fafafa; color: var(--text); outline: none; margin-bottom: 16px; -webkit-appearance: none; }
+.modal-select:focus { border-color: var(--black); }
+
+.modal-input { width:100%; border:0.5px solid var(--border); border-radius:10px; padding:12px; font-size:15px; background:#fafafa; color:var(--text); outline:none; }
+.modal-input:focus { border-color:var(--black); }
+
+.modal-actions { display: flex; gap: 8px; }
+.modal-actions .btn { flex:1; justify-content: center; padding: 13px; font-size: 15px; border-radius: 12px; }
+
+/* ── HISTORIAL ── */
+.hist-scroll { max-height: 55vh; overflow-y: auto; }
+.hist-item { padding: 12px 16px; border-bottom: 0.5px solid var(--border); }
+.hist-item:last-child { border-bottom: none; }
+.hist-name { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+.hist-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--text3); }
+.hist-min { background: var(--yellow-mid); color: var(--yellow-text); border-radius: 20px; padding: 1px 9px; font-size: 11px; font-weight: 700; }
+
+/* ── CONFIG ── */
+.config-card { background: var(--surface); border-radius: var(--r); border: 0.5px solid var(--border); margin-bottom: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+.config-section { padding: 14px 16px; }
+.config-section h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+.config-input-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.config-input-row input { flex:1; border: 0.5px solid var(--border); border-radius: var(--rs); padding: 10px 12px; font-size: 14px; background: #fafafa; color: var(--text); outline: none; }
+.config-input-row input:focus { border-color: var(--black); }
+.list-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+.list-item:last-child { border-bottom: none; }
+.list-item-name { font-size: 13px; display: flex; align-items: center; gap: 7px; }
+.btn-del { background: none; border: none; color: var(--red-text); cursor: pointer; font-size: 17px; padding: 5px; }
+.emp-badge { display:inline-block; background:#1A1A1A; color:#F5C842; border-radius:20px; padding:1px 8px; font-size:10px; font-weight:700; margin-left:5px; vertical-align:middle; letter-spacing:.03em; }
+
+/* ── TOAST ── */
+.toast { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); background: #111; color: white; border-radius: 20px; padding: 10px 20px; font-size: 13px; font-weight: 500; z-index: 300; white-space: nowrap; animation: fadeIn .2s ease; pointer-events: none; }
+@keyframes fadeIn { from{opacity:0;transform:translateX(-50%) translateY(8px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <h1>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
+      </svg>
+      Control de Vehículos
+    </h1>
+    <div class="header-right">
+      <span class="live-dot on" id="live-dot"></span><span id="live-label">Cargando…</span><br>
+      <span id="clk" style="font-size:11px;opacity:.8"></span>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" id="tab-inicio"    onclick="showTab('inicio')">🏠 Inicio</div>
+    <div class="tab"        id="tab-historial" onclick="showTab('historial')">📋 Historial</div>
+    <div class="tab"        id="tab-config"    onclick="showTab('config')">⚙️ Config</div>
+  </div>
+</header>
+
+<div class="content">
+
+  <!-- ── INICIO ── -->
+  <div id="view-inicio">
+    <div class="stats" style="grid-template-columns:repeat(2,1fr)">
+      <div class="stat"><div class="stat-n uso"  id="s-uso">–</div><div class="stat-l">En uso</div></div>
+      <div class="stat"><div class="stat-n disp" id="s-disp">–</div><div class="stat-l">Disponibles</div></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <span class="card-head-title">🔑 En uso</span>
+        <span class="badge-n uso" id="uso-count">0</span>
+      </div>
+      <div id="uso-list"><div class="loader"><div class="spinner"></div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <span class="card-head-title">✅ Disponibles</span>
+        <span class="badge-n disp" id="disp-count">0</span>
+      </div>
+      <div id="disp-list"><div class="loader"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+
+  <!-- ── HISTORIAL ── -->
+  <div id="view-historial" style="display:none">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-head-title">📋 Todos los viajes</span>
+        <button class="btn btn-icon" onclick="cargarHistorialAll()" title="Actualizar">↻</button>
+      </div>
+      <div id="hist-all-list" class="hist-scroll">
+        <div class="loader"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CONFIG ── -->
+  <div id="view-config" style="display:none">
+    <div class="config-card">
+      <div class="config-section">
+        <h3>🚛 Vehículos</h3>
+        <div class="config-input-row">
+          <input id="new-patente" type="text" placeholder="Patente (ej: ABC123)" maxlength="8">
+          <button class="btn btn-primary" onclick="addVehiculo()">+ Agregar</button>
+        </div>
+        <div id="lista-vehiculos"><div class="empty">Cargando…</div></div>
+      </div>
+    </div>
+    <div class="config-card">
+      <div class="config-section">
+        <h3>👤 Conductores</h3>
+        <div class="config-input-row">
+          <input id="new-conductor" type="text" placeholder="Nombre completo">
+          <input id="new-c-empresa" type="text" placeholder="Empresa (ej: Guiñez, BHP)">
+          <button class="btn btn-primary" onclick="addConductor()">+ Agregar</button>
+        </div>
+        <div id="lista-conductores"><div class="empty">Cargando…</div></div>
+      </div>
+    </div>
+    <div class="config-card">
+      <div class="config-section">
+        <h3>ℹ️ Acerca de</h3>
+        <p style="font-size:13px;color:#666;line-height:1.7">
+          <b>Control de Vehículos v3.0</b><br>
+          Desplegado desde Google Apps Script<br>
+          Base de datos: Google Sheets<br>
+          Acceso: cualquier persona con el link
+        </p>
+        <button class="btn btn-danger" style="margin-top:14px;width:100%;justify-content:center;padding:11px;border-radius:10px;font-size:14px" onclick="cerrarSesionAdmin()">🔒 Cerrar sesión admin</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<!-- ── MODAL: asignar conductor ── -->
+<div class="modal-overlay" id="modal-asignar">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="m-asignar-title">Iniciar viaje</div>
+    <div class="modal-body">
+      <div id="aviso-empresa" style="display:none;background:#FFF3C4;color:#7A4F00;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;margin-bottom:12px;"></div>
+      <div class="modal-label">Conductor</div>
+      <select class="modal-select" id="sel-conductor">
+        <option value="">-- Selecciona --</option>
+      </select>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal('modal-asignar')">Cancelar</button>
+        <button class="btn btn-primary"   onclick="confirmarInicio()">▶ Iniciar viaje</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL: confirmar fin ── -->
+<div class="modal-overlay" id="modal-fin">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="m-fin-title">Finalizar viaje</div>
+    <div class="modal-body">
+      <p id="m-fin-body" style="font-size:14px;color:#555;line-height:1.7;margin-bottom:16px;white-space:pre-line"></p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal('modal-fin')">Cancelar</button>
+        <button class="btn btn-stop" style="flex:1;justify-content:center;padding:13px;font-size:15px;border-radius:12px" onclick="confirmarFin()">⏹ Finalizar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL: historial vehículo ── -->
+<div class="modal-overlay" id="modal-hist">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="m-hist-title">Historial</div>
+    <div class="hist-scroll" id="m-hist-body"></div>
+    <div style="padding:12px 16px 4px">
+      <button class="btn btn-secondary" style="width:100%;justify-content:center;padding:13px;font-size:15px;border-radius:12px" onclick="closeModal('modal-hist')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ── MODAL: login administrador ── -->
+<div class="modal-overlay" id="modal-login">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🔐 Acceso Administrador</div>
+    <div class="modal-body">
+      <div class="modal-label">Usuario</div>
+      <input class="modal-input" id="login-user" type="text" placeholder="Usuario" autocomplete="username">
+      <div class="modal-label" style="margin-top:12px">Contraseña</div>
+      <div style="position:relative">
+        <input class="modal-input" id="login-pass" type="password" placeholder="Contraseña" autocomplete="current-password">
+        <button onclick="togglePass()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:#888" id="eye-btn">👁</button>
+      </div>
+      <div id="login-error" style="color:#A32D2D;font-size:12px;margin-top:8px;display:none">Usuario o contraseña incorrectos</div>
+      <div class="modal-actions" style="margin-top:16px">
+        <button class="btn btn-secondary" onclick="closeModal('modal-login')">Cancelar</button>
+        <button class="btn btn-primary" onclick="confirmarLogin()" id="btn-login">Ingresar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Estado ────────────────────────────────────────────────────
+let state = { vehiculos: [], conductores: [] };
+
+// Normaliza el estado que llega del servidor para asegurar
+// que conductores siempre sea array de {nombre, empresa}
+// y vehiculos siempre tenga el campo empresa
+function normalizeState(res) {
+  if (!res) return state;
+  const vehiculos = (res.vehiculos || []).map(v => ({
+    patente:   String(v.patente   || ''),
+    estado:    String(v.estado    || 'Disponible'),
+    conductor: String(v.conductor || ''),
+    inicio:    String(v.inicio    || ''),
+    fin:       String(v.fin       || ''),
+    minutos:   Number(v.minutos   || 0),
+    empresa:   String(v.empresa   || '')
+  }));
+  const conductores = (res.conductores || []).map(c => {
+    // Si llega como string (versión anterior), convertir a objeto
+    if (typeof c === 'string') return { nombre: c, empresa: '' };
+    return {
+      nombre:  String(c.nombre  || c || ''),
+      empresa: String(c.empresa || ''),
+      estado:  String(c.estado  || 'Activo')
+    };
+  }).filter(c => c.nombre);
+  return { vehiculos, conductores };
+}
+let startTimes = {};
+let selectedPatente = '';
+let timerLoop = null;
+
+// ── Reloj ─────────────────────────────────────────────────────
+function pad(n){ return String(n).padStart(2,'0'); }
+function tickClock(){
+  const d = new Date();
+  document.getElementById('clk').textContent =
+    `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+tickClock(); setInterval(tickClock, 10000);
+
+// Enter en login
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Enter' && document.getElementById('modal-login').classList.contains('open')) {
+    confirmarLogin();
+  }
+});
+
+// ── API via google.script.run ─────────────────────────────────
+// google.script.run NO acepta objetos — cada acción llama su función directamente
+function call(action, params) {
+  params = params || {};
+  return new Promise((resolve, reject) => {
+    const r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+    switch (action) {
+      case 'getAll':           r.getAll();                                         break;
+      case 'iniciarViaje':     r.iniciarViaje(params.patente, params.conductor);   break;
+      case 'terminarViaje':    r.terminarViaje(params.patente);                    break;
+      case 'getHistorial':     r.getHistorial(params.patente);                     break;
+      case 'getHistorialAll':  r.getHistorialAll();                                break;
+      case 'agregarVehiculo':  r.agregarVehiculo(params.patente + '|' + (params.empresa || '')); break;
+      case 'eliminarVehiculo': r.eliminarVehiculo(params.patente);                 break;
+      case 'agregarConductor': r.agregarConductor(params.nombre + '|' + (params.empresa || '')); break;
+      case 'eliminarConductor':r.eliminarConductor(params.nombre);                 break;
+      case 'getEmpresas':      r.getEmpresas();                                    break;
+      case 'migrarHojas':      r.migrarHojas();                                    break;
+      case 'getAllConductores': r.getAllConductores();                               break;
+      default: reject('Accion no reconocida: ' + action);
+    }
+  });
+}
+
+// ── Tiempo transcurrido ───────────────────────────────────────
+function parseDate(str){
+  if (!str) return null;
+  const m = str.match(/(\d+)\/(\d+)\/(\d+)\s+(\d+):(\d+)/);
+  return m ? new Date(+m[3], +m[2]-1, +m[1], +m[4], +m[5]) : null;
+}
+function elapsedStr(pat){
+  const st = startTimes[pat];
+  if (!st) return '';
+  const mins = Math.round((Date.now() - st) / 60000);
+  return mins < 60 ? `${mins}m` : `${Math.floor(mins/60)}h ${mins%60}m`;
+}
+function fmtNow(){
+  const d = new Date();
+  return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function initTimers(){
+  startTimes = {};
+  state.vehiculos.forEach(v => {
+    if (v.estado === 'En uso' && v.inicio){
+      const d = parseDate(v.inicio);
+      if (d) startTimes[v.patente] = d;
+    }
+  });
+}
+function startTimerLoop(){
+  if (timerLoop) clearInterval(timerLoop);
+  timerLoop = setInterval(() => {
+    state.vehiculos.filter(v => v.estado === 'En uso').forEach(v => {
+      const el = document.getElementById('t-' + v.patente);
+      if (el) el.textContent = elapsedStr(v.patente);
+    });
+  }, 30000);
+}
+
+// ── Render ────────────────────────────────────────────────────
+function render(){
+  const uso  = state.vehiculos.filter(v => v.estado === 'En uso');
+  const disp = state.vehiculos.filter(v => v.estado === 'Disponible');
+
+  document.getElementById('s-uso').textContent   = uso.length;
+  document.getElementById('s-disp').textContent  = disp.length;
+  document.getElementById('uso-count').textContent  = uso.length;
+  document.getElementById('disp-count').textContent = disp.length;
+
+  document.getElementById('uso-list').innerHTML = uso.length
+    ? uso.map(v => `
+      <div class="vrow">
+        <span class="plate">${v.patente}</span>
+        <span class="cond">${v.conductor}${v.empresa ? ` <span class="emp-badge">${v.empresa}</span>` : ''}</span>
+        <span class="timer" id="t-${v.patente}">${elapsedStr(v.patente)}</span>
+        <button class="btn btn-icon" onclick="verHistorial('${v.patente}')" title="Historial">📋</button>
+        <button class="btn btn-stop" onclick="abrirFin('${v.patente}','${v.conductor}')">⏹ Fin</button>
+      </div>`).join('')
+    : '<div class="empty">Sin vehículos en uso</div>';
+
+  document.getElementById('disp-list').innerHTML = disp.length
+    ? disp.map(v => `
+      <div class="vrow">
+        <span class="plate">${v.patente}</span>
+        <span class="badge-disp">Disponible</span>
+        ${v.empresa ? `<span class="emp-badge">${v.empresa}</span>` : ''}
+        <span style="flex:1"></span>
+        <button class="btn btn-icon" onclick="verHistorial('${v.patente}')" title="Historial">📋</button>
+        <button class="btn btn-start" onclick="abrirAsignar('${v.patente}')">▶ Iniciar</button>
+      </div>`).join('')
+    : '<div class="empty">Sin vehículos disponibles</div>';
+
+  renderConfig();
+  startTimerLoop();
+}
+
+function renderConfig(){
+  document.getElementById('lista-vehiculos').innerHTML = state.vehiculos.length
+    ? state.vehiculos.map(v => `
+      <div class="list-item">
+        <span class="list-item-name">🚛 <b>${v.patente}</b>
+          ${v.empresa ? `<span class="emp-badge">${v.empresa}</span>` : ''}
+          <span style="font-size:11px;color:#aaa">${v.estado}</span>
+        </span>
+        <button class="btn-del" onclick="delVehiculo('${v.patente}')">✕</button>
+      </div>`).join('')
+    : '<div class="empty">Sin vehículos</div>';
+
+  // Para Config mostrar todos (incluso inactivos) para poder gestionarlos
+  const todosLosConductores = state._conductoresTodos || state.conductores;
+  document.getElementById('lista-conductores').innerHTML = todosLosConductores.length
+    ? todosLosConductores.map(c => `
+      <div class="list-item">
+        <span class="list-item-name">👤 ${c.nombre}
+          ${c.empresa ? `<span class="emp-badge">${c.empresa}</span>` : ''}
+          <span class="emp-badge" style="background:${c.estado==='Inactivo'?'#A32D2D':'#2d5a27'}">${c.estado||'Activo'}</span>
+        </span>
+        <button class="btn-del" onclick="delConductor('${c.nombre}')">✕</button>
+      </div>`).join('')
+    : '<div class="empty">Sin conductores</div>';
+}
+
+// ── Tabs ──────────────────────────────────────────────────────
+// ── CREDENCIALES ADMIN (cambiar aquí) ────────────────────────
+const ADMIN_USER = 'admin';
+const ADMIN_PASS = 'vehiculos2024';
+let adminLoggedIn = false;
+
+function showTab(tab){
+  if (tab === 'config' && !adminLoggedIn) {
+    openModal('modal-login');
+    setTimeout(() => document.getElementById('login-user').focus(), 300);
+    return;
+  }
+  ['inicio','historial','config'].forEach(t => {
+    document.getElementById('view-'+t).style.display = t===tab ? '' : 'none';
+    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+  });
+  if (tab === 'historial') cargarHistorialAll();
+}
+
+function confirmarLogin(){
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pass').value;
+  const err = document.getElementById('login-error');
+  if (u === ADMIN_USER && p === ADMIN_PASS) {
+    adminLoggedIn = true;
+    err.style.display = 'none';
+    closeModal('modal-login');
+    document.getElementById('login-user').value = '';
+    document.getElementById('login-pass').value = '';
+    // Mostrar tab config con candado abierto
+    document.getElementById('tab-config').textContent = '⚙️ Config ✓';
+    showTab('config');
+  } else {
+    err.style.display = 'block';
+    document.getElementById('login-pass').value = '';
+    document.getElementById('login-pass').focus();
+  }
+}
+
+function togglePass(){
+  const el = document.getElementById('login-pass');
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+// Cerrar sesión admin al cambiar de tab (opcional: mantener sesión)
+function cerrarSesionAdmin(){
+  adminLoggedIn = false;
+  document.getElementById('tab-config').textContent = '⚙️ Config';
+  showTab('inicio');
+  showToast('Sesión admin cerrada');
+}
+
+// ── Acciones: viaje ───────────────────────────────────────────
+function abrirAsignar(patente){
+  selectedPatente = patente;
+  const vehiculo = state.vehiculos.find(v => v.patente === patente);
+  const empVehiculo = vehiculo ? vehiculo.empresa.trim() : '';
+
+  document.getElementById('m-asignar-title').textContent = '▶ Iniciar viaje — ' + patente +
+    (empVehiculo ? ' (' + empVehiculo + ')' : '');
+
+  // Mostrar aviso SOLO si el vehículo es Guiñez
+  const aviso = document.getElementById('aviso-empresa');
+  if (empVehiculo.toLowerCase() === 'guiñez') {
+    aviso.textContent = '⚠️ Vehículo Guiñez: solo conductores Guiñez';
+    aviso.style.display = 'block';
+  } else {
+    aviso.style.display = 'none';
+  }
+
+  // Conductores que ya tienen un vehículo en uso
+  const enUso = state.vehiculos.filter(v => v.estado === 'En uso').map(v => v.conductor);
+
+  const opciones = state.conductores.map(c => {
+    const ocupado = enUso.includes(c.nombre);
+    const vehiculoActual = ocupado ? state.vehiculos.find(v => v.conductor === c.nombre)?.patente : null;
+    // Empresa incompatible: el vehículo tiene empresa Y el conductor es de otra empresa
+    const empC = (c.empresa || '').trim();
+    // Solo restringir si el vehículo es Guiñez — otros vehículos los conduce cualquiera
+    const esGuinez = empVehiculo.toLowerCase() === 'guiñez';
+    const empresaIncompatible = esGuinez && empC.toLowerCase() !== 'guiñez';
+
+    if (empresaIncompatible) {
+      // Empresa incorrecta: deshabilitar siempre, sin importar si está ocupado
+      return `<option value="__bloqueado__" disabled style="color:#ccc;background:#f9f9f9">🔒 ${c.nombre} · ${empC || 'sin empresa'}</option>`;
+    } else if (ocupado) {
+      // Misma empresa pero ya tiene vehículo
+      return `<option value="__bloqueado__" disabled style="color:#aaa;background:#f9f9f9">🚫 ${c.nombre} · en uso: ${vehiculoActual}</option>`;
+    } else {
+      // Disponible y empresa compatible
+      return `<option value="${c.nombre}">${c.nombre}${c.empresa ? ' — ' + c.empresa : ''}</option>`;
+    }
+  }).join('');
+
+  document.getElementById('sel-conductor').innerHTML =
+    '<option value="">-- Selecciona conductor --</option>' + opciones;
+  openModal('modal-asignar');
+}
+
+async function confirmarInicio(){
+  const conductor = document.getElementById('sel-conductor').value;
+  if (!conductor || conductor === '__bloqueado__'){
+    showToast('Selecciona un conductor válido');
+    return;
+  }
+
+  // Validación frontend: conductor ya tiene vehículo en uso
+  const vehiculoActual = state.vehiculos.find(v => v.estado === 'En uso' && v.conductor === conductor);
+  if (vehiculoActual) {
+    showToast('⚠️ ' + conductor + ' ya tiene ' + vehiculoActual.patente + ' en uso');
+    return;
+  }
+
+  // Validación frontend: empresa del vehículo vs conductor
+  const vehiculo = state.vehiculos.find(v => v.patente === selectedPatente);
+  const conductorObj = state.conductores.find(c => c.nombre === conductor);
+  const empV = vehiculo ? vehiculo.empresa.trim().toLowerCase() : '';
+  const empC = conductorObj ? (conductorObj.empresa || '').trim().toLowerCase() : '';
+  // Solo bloquear si el vehículo es Guiñez y el conductor no es Guiñez
+  if (empV === 'guiñez' && empC !== 'guiñez') {
+    showToast('🔒 ' + conductor + ' no puede conducir vehículos Guiñez');
+    return;
+  }
+
+  closeModal('modal-asignar');
+  showToast('Iniciando viaje…');
+  try {
+    const r = await call('iniciarViaje', { patente: selectedPatente, conductor });
+    if (r && r.error){ showToast('⚠️ ' + r.error); return; }
+    const res = await call('getAll');
+    state = normalizeState(res); initTimers(); render();
+    showToast('✓ Viaje iniciado — ' + conductor);
+  } catch(e){ showToast('Error: ' + e); }
+}
+
+function abrirFin(patente, conductor){
+  selectedPatente = patente;
+  const mins = startTimes[patente] ? Math.round((Date.now()-startTimes[patente])/60000) : '?';
+  document.getElementById('m-fin-title').textContent = '⏹ Finalizar — ' + patente;
+  document.getElementById('m-fin-body').textContent =
+    `Conductor: ${conductor}\nTiempo en uso: ${mins} minuto(s)\n\n¿Confirmar finalización?`;
+  openModal('modal-fin');
+}
+
+async function confirmarFin(){
+  closeModal('modal-fin');
+  showToast('Finalizando…');
+  try {
+    const r = await call('terminarViaje', { patente: selectedPatente });
+    if (r && r.minutos !== undefined)
+      showToast(`✓ Fin de viaje — ${r.conductor}: ${r.minutos} min`);
+    delete startTimes[selectedPatente];
+    const res = await call('getAll');
+    state = normalizeState(res); initTimers(); render();
+  } catch(e){ showToast('Error: ' + e); }
+}
+
+// ── Historial ─────────────────────────────────────────────────
+async function verHistorial(patente){
+  document.getElementById('m-hist-title').textContent = '📋 Historial — ' + patente;
+  document.getElementById('m-hist-body').innerHTML = '<div class="loader"><div class="spinner"></div></div>';
+  openModal('modal-hist');
+  try {
+    const r = await call('getHistorial', { patente });
+    const hist = r.historial || [];
+    document.getElementById('m-hist-body').innerHTML = hist.length
+      ? hist.map(h => `
+        <div class="hist-item">
+          <div class="hist-name">${h.conductor}${h.empConductor ? ` <span class="emp-badge">${h.empConductor}</span>` : ''}</div>
+          <div class="hist-meta">
+            <span>${h.inicio}</span><span>→</span><span>${h.fin}</span>
+            <span class="hist-min">${h.minutos} min</span>
+          </div>
+        </div>`).join('')
+      : '<div class="empty">Sin historial registrado</div>';
+  } catch(e){ document.getElementById('m-hist-body').innerHTML = '<div class="empty">Error al cargar</div>'; }
+}
+
+async function cargarHistorialAll(){
+  document.getElementById('hist-all-list').innerHTML = '<div class="loader"><div class="spinner"></div></div>';
+  try {
+    const r = await call('getHistorialAll');
+    const hist = r.historial || [];
+    document.getElementById('hist-all-list').innerHTML = hist.length
+      ? hist.map(h => `
+        <div class="hist-item">
+          <div class="hist-name">${h.patente}${h.empVehiculo ? ` <span class="emp-badge">${h.empVehiculo}</span>` : ''} — ${h.conductor}${h.empConductor ? ` <span class="emp-badge">${h.empConductor}</span>` : ''}</div>
+          <div class="hist-meta">
+            <span>${h.inicio}</span><span>→</span><span>${h.fin}</span>
+            <span class="hist-min">${h.minutos} min</span>
+          </div>
+        </div>`).join('')
+      : '<div class="empty">Sin viajes registrados</div>';
+  } catch(e){ document.getElementById('hist-all-list').innerHTML = '<div class="empty">Error al cargar</div>'; }
+}
+
+// ── Config: agregar / eliminar ────────────────────────────────
+async function addVehiculo(){
+  const p = document.getElementById('new-patente').value.trim().toUpperCase();
+  if (!p){ showToast('Ingresa una patente'); return; }
+  try {
+    const r = await call('agregarVehiculo', { patente: p, empresa: '' });
+    if (r.error){ showToast(r.error); return; }
+    document.getElementById('new-patente').value = '';
+    const res = await call('getAll');
+    state = normalizeState(res); render();
+    showToast('✓ Vehículo agregado');
+  } catch(e2){ showToast('Error: ' + e2); }
+}
+
+async function delVehiculo(patente){
+  if (!confirm('¿Eliminar ' + patente + '?')) return;
+  try {
+    await call('eliminarVehiculo', { patente });
+    const res = await call('getAll');
+    state = normalizeState(res); render();
+    showToast('Vehículo eliminado');
+  } catch(e){ showToast('Error: ' + e); }
+}
+
+async function addConductor(){
+  const n = document.getElementById('new-conductor').value.trim();
+  
+  if (!n){ showToast('Ingresa un nombre'); return; }
+  try {
+    const r = await call('agregarConductor', { nombre: n, empresa: 'Vantaz' });
+    if (r.error){ showToast(r.error); return; }
+    document.getElementById('new-conductor').value = '';
+    const res = await call('getAll');
+    state = normalizeState(res); render();
+    showToast('✓ Conductor agregado');
+  } catch(e2){ showToast('Error: ' + e2); }
+}
+
+async function delConductor(nombre){
+  if (!confirm('¿Eliminar conductor ' + nombre + '?')) return;
+  try {
+    await call('eliminarConductor', { nombre });
+    const res = await call('getAll');
+    state = normalizeState(res); render();
+    showToast('Conductor eliminado');
+  } catch(e){ showToast('Error: ' + e); }
+}
+
+// ── Modales ───────────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(el =>
+  el.addEventListener('click', function(e){ if(e.target===this) this.classList.remove('open'); })
+);
+
+// ── Toast ─────────────────────────────────────────────────────
+let _tt;
+function showToast(msg){
+  const old = document.querySelector('.toast');
+  if (old) old.remove();
+  clearTimeout(_tt);
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  _tt = setTimeout(() => t.remove(), 2800);
+}
+
+// ── Init ──────────────────────────────────────────────────────
+(async function init(){
+  document.getElementById('live-label').textContent = 'Conectando…';
+  try {
+    await call('migrarHojas');   // asegura columnas en hojas existentes
+    const res = await call('getAll');
+    state = normalizeState(res);
+    // Cargar también conductores inactivos para panel Config
+    const resAll = await call('getAllConductores');
+    if (resAll && resAll.conductores) state._conductoresTodos = resAll.conductores.map(c => ({
+      nombre: String(c.nombre||''), empresa: String(c.empresa||''), estado: String(c.estado||'Activo')
+    })).filter(c=>c.nombre);
+    initTimers();
+    render();
+    document.getElementById('live-label').textContent = 'Google Sheets';
+    document.getElementById('live-dot').classList.add('on');
+  } catch(e){
+    document.getElementById('live-label').textContent = 'Error de conexión';
+    document.getElementById('live-dot').style.background = '#E05A00';
+    showToast('Error al conectar con Google Sheets');
+  }
+})();
+</script>
+</body>
+</html>
